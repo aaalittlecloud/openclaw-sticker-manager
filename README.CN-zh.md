@@ -144,12 +144,12 @@ node scripts/register-smoke.mjs         # 校验注册出的工具与调用路�
 
 所有日志通过 `api.logger` 写入宿主日志，统一以 `sticker-manager:` 开头，消息会标明涉及的 agent、工作区、合集、文件和具体值。每段值最多 160 字符、整行最多 400 字符，并去除控制字符，因此一条异常路径不会刷屏。工具层日志还会带上发起请求的模型 id（`agent=… model=<provider>/<modelId>`），取自宿主可信的 `activeModel` 元数据；宿主未提供时显示 `<unknown-model>`。插件不会向宿主抛异常：注册失败和工具执行错误都会被捕获、记录，并以工具结果返回。
 
-级别设置的目标是日常使用只产生少量日志：启动时三条、每次成功调用一条。逐条扫描发现记在 debug 级别，并通过 `/sticker verbose` 呈现给用户，而不是写进日志。
+级别设置的目标是日常使用每次成功调用只产生一条日志；启动阶段都记在 debug 级别，因此 `doctor` 等诊断输出保持干净。逐条扫描发现也记在 debug 级别，并通过 `/sticker verbose` 呈现给用户，而不是写进日志。
 
 | 级别 | 典型原因 |
 | --- | --- |
-| debug | 逐条扫描发现——不安全的合集名或文件名、符号链接或非目录文件夹、缺失或为链接的表情文件——以及每次 `sticker_list` / `/sticker` 调用的逐步记录。准备工作和唯一一次表情库扫描在创建工具时记录。默认不输出，用 `logging.level=debug`（或 `OPENCLAW_LOG_LEVEL=debug`）开启。 |
-| info | 仅重要阶段：注册时配置解析完成、清单补齐完成、插件注册完成、每次 `sticker_list` 成功调用（含 shown/found/page/pages 计数）、每次 `/sticker` 成功调用（含合集数、表情数与问题数）。默认 `info` 级别即写入日志文件。 |
+| debug | 启动阶段（配置解析完成、注册完成、清单补齐完成）、逐条扫描发现——不安全的合集名或文件名、符号链接或非目录文件夹、缺失或为链接的表情文件——以及每次 `sticker_list` / `/sticker` 调用的逐步记录。准备工作和唯一一次表情库扫描在创建工具时记录。默认不输出，用 `logging.level=debug`（或 `OPENCLAW_LOG_LEVEL=debug`）开启。 |
+| info | 仅真实结果：新建了缺失的 `stickers.json`、每次 `sticker_list` 成功调用（含 shown/found/page/pages 计数）、每次 `/sticker` 成功调用（含合集数、表情数与问题数）。例行启动不产生 info 行，因此 `doctor` 输出保持干净。默认 `info` 级别即写入日志文件。 |
 | warn | 低频、需要管理员处理的问题：配置值非法、`stickers.json` 无法读取或格式错误、过滤词被清洗、访问被拒绝、stickers 目录是文件或符号链接。 |
 | error | 工具执行失败、插件注册失败。stickers 目录不存在属于「尚未配置」的正常状态，记在 debug 级别。 |
 

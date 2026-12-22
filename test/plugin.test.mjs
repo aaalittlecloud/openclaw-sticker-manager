@@ -546,7 +546,7 @@ test('normal calls log each step at debug and each stage at info', async () => {
   captured.info.length = 0;
 
   resolveConfig();
-  assert.ok(captured.info.some((m) => m.includes('config: resolved')), 'config stage logged at info');
+  assert.ok(captured.debug.some((m) => m.includes('config: resolved')), 'config stage logged at debug');
 
   const tool = createStickerTool(resolveConfig({ maxItems: 1 }), CTX);
   const createdDebug = captured.debug.length;
@@ -571,6 +571,25 @@ test('normal calls log each step at debug and each stage at info', async () => {
   for (const step of ['filters applied', 'filtered', 'paged', 'no filter match']) {
     assert.ok(captured.debug.filter((m) => m.includes(step)).every((m) => !m.includes('agent=')),
       `${step} stays concise without repeating the actor`);
+  }
+});
+
+test('routine startup stages stay at debug and never reach info', () => {
+  const ws = workspace('quiet-startup');
+  write(path.join(ws.root, 'set', 'stickers.json'), JSON.stringify({ 'ok.gif': 'fine' }));
+  write(path.join(ws.root, 'set', 'ok.gif'));
+  captured.debug.length = 0;
+  captured.info.length = 0;
+
+  resolveConfig({ maxItems: 50 });
+  bootstrapManifests(ws.root);
+  createStickerTool(baseConfig(), ws.ctx);
+  const startup = ['config: resolved', 'manifest bootstrap complete'];
+
+  for (const stage of startup) {
+    assert.ok(captured.debug.some((m) => m.includes(stage)), `${stage} logged at debug`);
+    assert.equal(captured.info.some((m) => m.includes(stage)), false,
+      `${stage} does not flood info/doctor output`);
   }
 });
 

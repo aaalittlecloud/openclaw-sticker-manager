@@ -164,7 +164,7 @@ export function bootstrapManifests(root: string): void {
   for (const collection of listCollections(root)) {
     if (bootstrapManifest(root, collection)) created += 1;
   }
-  logInfo(`stickers: manifest bootstrap complete; created=${created}`);
+  logDebug(`stickers: manifest bootstrap complete; created=${created}`);
 }
 
 type ManifestValue = string | { description?: unknown };

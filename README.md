@@ -162,12 +162,12 @@ node scripts/register-smoke.mjs         # verify the registered tool and its cal
 
 All logs are written through `api.logger`, prefixed with `sticker-manager:`. Each value is capped at 160 characters and each line at 400, and control characters are stripped, so one bad path cannot flood the log. Messages name the affected agent, workspace, collection, file and value. Tool-level lines also include the requesting model id (`agent=… model=<provider>/<modelId>`), taken from the host's trusted `activeModel` metadata; when the host does not provide it, `<unknown-model>` is shown. The plugin never throws at the host: registration failures and tool errors are caught, logged, and returned as a tool result.
 
-Log levels are chosen so normal use produces only a few lines: three at startup and one per successful call. Per-entry scan findings are debug-level and are reported to users through `/sticker verbose` instead of the log.
+Log levels are chosen so normal use produces only one line per successful call; startup stages are debug-level, so diagnostic runs such as `doctor` stay quiet. Per-entry scan findings are debug-level and are reported to users through `/sticker verbose` instead of the log.
 
 | Level | Example reason |
 | --- | --- |
-| debug | Per-entry scan findings — unsafe collection or file name, symlink/non-directory folder, missing or linked sticker file — plus the step-by-step trace of every `sticker_list` call (start, filters, filtering, no-match sample, paging) and `/sticker` call. Setup and the single library scan happen when the tool is created. Quiet by default — enable with `logging.level=debug` (or `OPENCLAW_LOG_LEVEL=debug`). |
-| info | Major stages only: config resolved at registration, manifest bootstrap complete, plugin registered, each successful `sticker_list` call with shown/found/page/pages counts, and each successful `/sticker` call with collection/sticker/issue counts. Written to the file log at the default `info` level. |
+| debug | Startup stages (config resolved, registration complete, manifest bootstrap complete), per-entry scan findings — unsafe collection or file name, symlink/non-directory folder, missing or linked sticker file — plus the step-by-step trace of every `sticker_list` call (start, filters, filtering, no-match sample, paging) and `/sticker` call. Setup and the single library scan happen when the tool is created. Quiet by default — enable with `logging.level=debug` (or `OPENCLAW_LOG_LEVEL=debug`). |
+| info | Only real outcomes: creation of a missing `stickers.json`, each successful `sticker_list` call with shown/found/page/pages counts, and each successful `/sticker` call with collection/sticker/issue counts. Routine startup emits no info lines, so `doctor` output stays clean. Written to the file log at the default `info` level. |
 | warn | Low-frequency problems needing administrator attention: invalid config value, unreadable or malformed `stickers.json`, sanitized filter, denied access, stickers folder that is a file or a symlink. |
 | error | Tool execution failure, registration failure. A missing stickers folder is an expected unconfigured state logged at debug. |
 

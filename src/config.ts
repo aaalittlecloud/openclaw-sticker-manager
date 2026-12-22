@@ -1,5 +1,5 @@
 /** Runtime config from the host's pluginConfig; only the output limit lives here. */
-import { logInfo, logWarn } from './logger.js';
+import { logDebug, logWarn } from './logger.js';
 
 const DEFAULT_MAX_ITEMS = 100;
 
@@ -28,6 +28,6 @@ export function resolveConfig(raw: unknown): ResolvedConfig {
     logWarn('config: maxItems out of range or non-numeric; clamped to', maxItems, 'from', r.maxItems);
   }
 
-  logInfo(`config: resolved; maxItems=${maxItems}`);
+  logDebug(`config: resolved; maxItems=${maxItems}`);
   return { maxItems };
 }
