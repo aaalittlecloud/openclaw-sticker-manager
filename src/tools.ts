@@ -16,11 +16,24 @@ interface AnyTool {
   label: string;
   description: string;
   parameters: Record<string, unknown>;
+  outputSchema: Record<string, unknown>;
   execute: (
     toolCallId: string,
-    params: Record<string, unknown>,
+    params: Record<string, unknown> | null | undefined,
   ) => Promise<ToolResult>;
 }
+
+const OUTPUT_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  properties: {
+    ok: { type: 'boolean' },
+    summary: { type: 'string' },
+  },
+  required: ['ok', 'summary'],
+  additionalProperties: false,
+};
+
+const TOOL_FAILURE_MESSAGE = 'Sticker listing failed. Check the OpenClaw log for details.';
 
 function ok(summary: string): ToolResult {
   return { content: [{ type: 'text', text: summary }], details: { ok: true, summary } };
@@ -33,6 +46,11 @@ function fail(summary: string): ToolResult {
 function readOption(params: Record<string, unknown>, key: string): string {
   const value = params[key];
   return typeof value === 'string' ? value.trim() : '';
+}
+
+/** Normalize direct calls defensively; the host normally validates an object first. */
+function normalizeParams(params: Record<string, unknown> | null | undefined): Record<string, unknown> {
+  return params && typeof params === 'object' && !Array.isArray(params) ? params : {};
 }
 
 const SETUP_GUIDANCE =
@@ -212,7 +230,8 @@ export function createStickerTool(config: ResolvedConfig, ctx: AgentContextLike)
       },
       additionalProperties: false,
     },
-    async execute(_toolCallId, params) {
+    outputSchema: OUTPUT_SCHEMA,
+    async execute(_toolCallId, rawParams) {
       logDebug(`tool: sticker_list start; ${actor}`);
       try {
         if (!decision.allowed || !decision.agentId || !decision.root) {
@@ -220,6 +239,7 @@ export function createStickerTool(config: ResolvedConfig, ctx: AgentContextLike)
           return fail('No sticker workspace is available for this agent. Ask the administrator to check this agent workspace in OpenClaw and restart after adding stickers.');
         }
 
+        const params = normalizeParams(rawParams);
         const rawCollection = readOption(params, 'collection');
         const collection = cleanFilter(rawCollection);
         const { values: keywords, sanitized: keywordsSanitized } = readKeywords(params);
@@ -293,7 +313,7 @@ export function createStickerTool(config: ResolvedConfig, ctx: AgentContextLike)
         return ok(lines.join('\n'));
       } catch (error) {
         logError(`tool: sticker_list failed; ${actor}`, error);
-        return fail(`Sticker listing failed: ${(error as Error)?.message ?? String(error)}`);
+        return fail(TOOL_FAILURE_MESSAGE);
       }
     },
   };

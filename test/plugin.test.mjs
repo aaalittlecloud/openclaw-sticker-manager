@@ -279,6 +279,32 @@ test('sticker_list schema validates values while keeping host error dumps short'
     'detailed paging guidance lives in the tool description, outside the dumped schema');
   assert.match(tool.description, /avoid sending the same sticker repeatedly unless you or the user clearly loves it/,
     'the model is told not to repeat a sticker in normal chat without a clear reason');
+  assert.deepEqual(tool.outputSchema, {
+    type: 'object',
+    properties: { ok: { type: 'boolean' }, summary: { type: 'string' } },
+    required: ['ok', 'summary'],
+    additionalProperties: false,
+  }, 'tool results expose a stable structured output contract');
+});
+
+test('sticker_list tolerates non-object direct parameters', async () => {
+  const tool = createStickerTool(baseConfig(), CTX);
+  for (const params of [null, undefined, [], 'bad']) {
+    const res = await tool.execute('defensive', params);
+    assert.equal(res.details.ok, true);
+    assert.match(res.content[0].text, /Sticker library for agent "main"/);
+  }
+});
+
+test('sticker_list keeps unexpected internal errors out of the model result', async () => {
+  const tool = createStickerTool(baseConfig(), CTX);
+  const params = new Proxy({}, {
+    get() { throw new Error('secret path C:\\private\\sticker-cache'); },
+  });
+  const res = await tool.execute('error-boundary', params);
+  assert.equal(res.details.ok, false);
+  assert.equal(res.content[0].text, 'Sticker listing failed. Check the OpenClaw log for details.');
+  assert.equal(res.content[0].text.includes('secret path'), false);
 });
 
 test('sticker_list filter guidance lives in the description; no-match hints follow keywordMode', async () => {

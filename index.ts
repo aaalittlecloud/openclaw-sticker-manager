@@ -23,7 +23,9 @@ export default definePluginEntry({
       // never decide identity or which folders are visible.
       api.registerTool(
         (toolContext) => createStickerTool(config, toolContext),
-        { optional: false },
+        // The factory scans and may bootstrap files in the agent workspace. Tell the host to
+        // finish workspace preparation before constructing the concrete tool.
+        { optional: false, workspaceAccess: true },
       );
 
       // Slash command: read-only status snapshot for the active agent's own workspace.

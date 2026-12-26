@@ -6,6 +6,7 @@ import entry from '../dist/index.js';
 
 const tools = [];
 const commands = [];
+let registrationOptions;
 const workspaceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sticker-smoke-'));
 const root = path.join(workspaceDir, 'stickers');
 fs.mkdirSync(path.join(root, 'daily'), { recursive: true });
@@ -16,7 +17,8 @@ const api = {
   pluginConfig: {},
   registrationMode: 'full',
   on: () => {},
-  registerTool: (tool) => {
+  registerTool: (tool, options) => {
+    registrationOptions = options;
     if (typeof tool === 'function') {
       const built = tool({ agentId: 'main', sessionKey: 'agent:main', workspaceDir });
       if (Array.isArray(built)) tools.push(...built);
@@ -46,7 +48,8 @@ try {
 }
 
 const names = tools.map((t) => t.name);
-const toolsOk = names.length === 1 && names[0] === 'sticker_list';
+const toolsOk = names.length === 1 && names[0] === 'sticker_list'
+  && registrationOptions?.workspaceAccess === true;
 let toolOk = false;
 try {
   const res = await tools[0].execute('smoke', {});
@@ -93,6 +96,8 @@ if (toolsOk && toolOk && cliMetaOk && denyOk && commandOk) {
   console.log('SMOKE: PASS');
   process.exit(0);
 } else {
-  console.error('SMOKE: FAIL', { toolsOk, toolOk, cliMetaOk, denyOk, commandOk, names });
+  console.error('SMOKE: FAIL', {
+    toolsOk, toolOk, cliMetaOk, denyOk, commandOk, names, registrationOptions,
+  });
   process.exit(1);
 }
